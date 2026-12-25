@@ -292,12 +292,19 @@ function wordForms(w){w=w.toLowerCase();const f=[w,w+"s",w+"es",w+"d",w+"ed",w+"
  if(w.endsWith("y"))f.push(cut+"ies",cut+"ied",cut+"ier",cut+"iest",cut+"ily");
  if(/[^aeiou][aeiou][^aeiouwxy]$/.test(w)){const d=w+w.slice(-1);f.push(d+"ed",d+"ing",d+"er",d+"est")}
  return f}
+// har bir unit soʻzining faqat BIRINCHI uchragani qalin boʻladi (shakllari ham bitta soʻz hisoblanadi)
 function autoBold(text,words){
- const f=[...new Set(words.map(w=>w.trim()).filter(Boolean).flatMap(wordForms))].sort((a,b)=>b.length-a.length);
- if(!f.length)return text;
+ const base=new Map();
+ words.map(w=>w.trim().toLowerCase()).filter(Boolean).forEach(w=>base.set(w,w));
+ [...base.keys()].forEach(w=>wordForms(w).forEach(f=>{if(!base.has(f))base.set(f,w)}));
+ if(!base.size)return text;
+ const f=[...base.keys()].sort((a,b)=>b.length-a.length);
  const re=new RegExp("(?<![\\p{L}])(?:"+f.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![\\p{L}])","giu");
- // allaqachon qalin qilingan joylarga tegilmaydi
- return text.split(/(\*\*[^*\n]+\*\*)/).map((part,i)=>i%2?part:part.replace(re,"**$&**")).join("")}
+ // unit soʻzlarining eski qalinligi olinadi, qoʻlda belgilangan boshqa soʻzlar qoladi
+ const clean=text.replace(/\*\*([^*\n]+)\*\*/g,(m,x)=>base.has(x.toLowerCase())?x:m),done=new Set();
+ return clean.split(/(\*\*[^*\n]+\*\*)/).map((part,i)=>{
+  if(i%2){(part.match(re)||[]).forEach(m=>done.add(base.get(m.toLowerCase())));return part}
+  return part.replace(re,m=>{const k=base.get(m.toLowerCase());if(done.has(k))return m;done.add(k);return"**"+m+"**"})}).join("")}
 function setStory(v){const t=$("#hx");t.value=HX=v;$("#hprev").innerHTML=fmtStory(v)}
 function boldSelection(){const t=$("#hx"),a=t.selectionStart,b=t.selectionEnd,v=t.value;
  let sel=v.slice(a,b);
@@ -321,7 +328,7 @@ function rStories(){
  <div class="bar" style="margin-top:8px"><select id="hq" ${HE?"disabled":""}>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n==HQ?"selected":""}>${n}-qism</option>`).join("")}</select>
  <select id="hu">${(units.length?units:[HU]).map(u=>`<option ${u===HU?"selected":""}>${esc(u)}</option>`).join("")}</select></div>
  <div class="bar"><input id="ht" placeholder="Hikoya nomi" value="${esc(HT)}"></div>
- <div class="bar" style="margin-bottom:8px"><button class="btn" id="hbold" title="Ctrl+B"><b>B</b> Qalin</button><button class="btn" id="hauto">✨ Unit soʻzlarini qalin qilish</button><button class="btn" id="hclear">Qalinlikni olib tashlash</button></div>
+ <div class="bar" style="margin-bottom:8px"><button class="btn" id="hbold" title="Ctrl+B"><b>B</b> Qalin</button><button class="btn" id="hauto">✨ Unit soʻzlarini tahlil qilish</button><button class="btn" id="hclear">Qalinlikni olib tashlash</button></div>
  <textarea id="hx" placeholder="Hikoya matni">${esc(HX)}</textarea>
  <div id="hprev" class="story">${fmtStory(HX)}</div>
  <div class="bar" style="margin:0"><button class="btn pri" id="hsave">${HE?"Saqlash":"Qoʻshish"}</button>${HE?'<button class="btn" id="hcancel">Bekor qilish</button>':""}</div><p class="err" id="herr"></p><p class="hint" id="hok"></p></div>
