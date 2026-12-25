@@ -72,6 +72,7 @@ input,select{flex:1;min-width:140px;border:1px solid var(--bd);background:var(--
 .sin{width:100%;flex:none;font-size:22px;text-align:center;margin:6px 0 10px}.sh{min-height:28px;text-align:center;font-size:22px;letter-spacing:3px;color:var(--mut);margin:4px 0}#adm .item .btn{margin-left:4px}#adm .bar .btn{flex:1}#adm .scroll{overflow-wrap:anywhere}
 .center{text-align:center}.big{font-size:44px;font-weight:800}
 .tabs{gap:4px}.tabs button{min-width:0;padding-left:2px;padding-right:2px;font-size:15px}
+.story b{color:var(--ac)}#hprev{margin:0 0 12px;border:1px dashed var(--bd);border-radius:10px;padding:10px 12px}#hprev:empty{display:none}
 textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 12px;font:inherit;margin-bottom:12px}
 details.item summary{cursor:pointer;font-weight:700;font-size:18px}
 .story{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-size:18px;line-height:1.65}
@@ -283,24 +284,56 @@ function storiesChanged(){if(P!==null&&tab==="story")rStory();if(ADMIN&&$("#adm"
 const unitNum=u=>{const m=String(u).match(/\d+/);return m?+m[0]:1e9};
 const storiesOf=q=>Object.entries(ST[q]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>unitNum(a.u)-unitNum(b.u)||String(a.u).localeCompare(String(b.u))||a.at-b.at);
 const unitsOf=q=>[...new Set(W.filter(x=>x.q==q).map(x=>x.u))].sort((a,b)=>unitNum(a)-unitNum(b));
+// **soʻz** -> qalin
+const fmtStory=t=>esc(t).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");
+const unbold=t=>t.replace(/\*\*/g,"");
+function wordForms(w){w=w.toLowerCase();const f=[w,w+"s",w+"es",w+"d",w+"ed",w+"ing",w+"r",w+"er",w+"est",w+"ly"],cut=w.slice(0,-1);
+ if(w.endsWith("e"))f.push(cut+"ing");
+ if(w.endsWith("y"))f.push(cut+"ies",cut+"ied",cut+"ier",cut+"iest",cut+"ily");
+ if(/[^aeiou][aeiou][^aeiouwxy]$/.test(w)){const d=w+w.slice(-1);f.push(d+"ed",d+"ing",d+"er",d+"est")}
+ return f}
+function autoBold(text,words){
+ const f=[...new Set(words.map(w=>w.trim()).filter(Boolean).flatMap(wordForms))].sort((a,b)=>b.length-a.length);
+ if(!f.length)return text;
+ const re=new RegExp("(?<![\\p{L}])(?:"+f.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![\\p{L}])","giu");
+ // allaqachon qalin qilingan joylarga tegilmaydi
+ return text.split(/(\*\*[^*\n]+\*\*)/).map((part,i)=>i%2?part:part.replace(re,"**$&**")).join("")}
+function setStory(v){const t=$("#hx");t.value=HX=v;$("#hprev").innerHTML=fmtStory(v)}
+function boldSelection(){const t=$("#hx"),a=t.selectionStart,b=t.selectionEnd,v=t.value;
+ let sel=v.slice(a,b);
+ if(!sel.trim()){$("#herr").textContent="Avval matndan soʻzni belgilang.";return}
+ $("#herr").textContent="";
+ const lead=sel.match(/^\s*/)[0],tail=sel.match(/\s*$/)[0];
+ let start=a+lead.length,end=b-tail.length;sel=v.slice(start,end);
+ let out;
+ if(v.slice(start-2,start)==="**"&&v.slice(end,end+2)==="**"){start-=2;end+=2;out=sel}
+ else if(/^\*\*[^*]+\*\*$/.test(sel))out=sel.slice(2,-2);
+ else out=unbold(sel).split("\n").map(l=>l.trim()?"**"+l.trim()+"**":l).join("\n");
+ setStory(v.slice(0,start)+out+v.slice(end));t.focus();t.setSelectionRange(start,start+out.length)}
 function rStory(){
  const u=$("#unit").value,a=storiesOf(P).filter(s=>!u||s.u===u);let last="";
  if(STERR){$("#view").innerHTML='<p class="err center">Hikoyalarni oʻqib boʻlmadi: '+esc(STERR)+'</p>';return}
  $("#view").innerHTML=a.length?a.map(s=>{const h=s.u!==last?`<h3 class="uh">${esc(last=s.u)}</h3>`:"";
-  return h+`<details class="item" ${a.length===1?"open":""}><summary>${esc(s.title)}</summary><div class="story">${esc(s.text)}</div></details>`}).join(""):'<p class="hint center">Hozircha hikoya qoʻshilmagan.</p>'}
+  return h+`<details class="item" ${a.length===1?"open":""}><summary>${esc(s.title)}</summary><div class="story">${fmtStory(s.text)}</div></details>`}).join(""):'<p class="hint center">Hozircha hikoya qoʻshilmagan.</p>'}
 function rStories(){
  const units=unitsOf(HQ);if(HU&&!units.includes(HU))HU="";if(!HU)HU=units[0]||HQ+"-qism";
  $("#abody").innerHTML=`<div class="item"><b>${HE?"Hikoyani tahrirlash":"Yangi hikoya qoʻshish"}</b>
  <div class="bar" style="margin-top:8px"><select id="hq" ${HE?"disabled":""}>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n==HQ?"selected":""}>${n}-qism</option>`).join("")}</select>
  <select id="hu">${(units.length?units:[HU]).map(u=>`<option ${u===HU?"selected":""}>${esc(u)}</option>`).join("")}</select></div>
  <div class="bar"><input id="ht" placeholder="Hikoya nomi" value="${esc(HT)}"></div>
+ <div class="bar" style="margin-bottom:8px"><button class="btn" id="hbold" title="Ctrl+B"><b>B</b> Qalin</button><button class="btn" id="hauto">✨ Unit soʻzlarini qalin qilish</button><button class="btn" id="hclear">Qalinlikni olib tashlash</button></div>
  <textarea id="hx" placeholder="Hikoya matni">${esc(HX)}</textarea>
+ <div id="hprev" class="story">${fmtStory(HX)}</div>
  <div class="bar" style="margin:0"><button class="btn pri" id="hsave">${HE?"Saqlash":"Qoʻshish"}</button>${HE?'<button class="btn" id="hcancel">Bekor qilish</button>':""}</div><p class="err" id="herr"></p><p class="hint" id="hok"></p></div>
  <div id="hlist"></div>`;
  $("#hq").onchange=e=>{HQ=+e.target.value;HU="";rStories()};
  $("#hu").onchange=e=>{HU=e.target.value;storyList()};
  $("#ht").oninput=e=>{HT=e.target.value};
- $("#hx").oninput=e=>{HX=e.target.value};
+ $("#hx").oninput=e=>{HX=e.target.value;$("#hprev").innerHTML=fmtStory(HX)};
+ $("#hx").onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.code==="KeyB"){e.preventDefault();boldSelection()}};
+ $("#hbold").onclick=boldSelection;
+ $("#hauto").onclick=()=>{$("#herr").textContent="";setStory(autoBold($("#hx").value,W.filter(x=>x.q==HQ&&x.u===HU).map(x=>x.w)))};
+ $("#hclear").onclick=()=>setStory(unbold($("#hx").value));
  if(HE)$("#hcancel").onclick=()=>{HE=null;HT="";HX="";rStories()};
  $("#hsave").onclick=saveStory;
  storyList()}
