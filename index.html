@@ -71,6 +71,10 @@ input,select{flex:1;min-width:140px;border:1px solid var(--bd);background:var(--
 .gbtn:hover{background:#f7f8f8}
 .sin{width:100%;flex:none;font-size:22px;text-align:center;margin:6px 0 10px}.sh{min-height:28px;text-align:center;font-size:22px;letter-spacing:3px;color:var(--mut);margin:4px 0}#adm .item .btn{margin-left:4px}#adm .bar .btn{flex:1}#adm .scroll{overflow-wrap:anywhere}
 .center{text-align:center}.big{font-size:44px;font-weight:800}
+.tabs{gap:4px}.tabs button{min-width:0;padding-left:2px;padding-right:2px;font-size:15px}
+textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 12px;font:inherit;margin-bottom:12px}
+details.item summary{cursor:pointer;font-weight:700;font-size:18px}
+.story{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-size:18px;line-height:1.65}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -82,7 +86,7 @@ input,select{flex:1;min-width:140px;border:1px solid var(--bd);background:var(--
 <div id="gate" class="gate"><p>Yuklanmoqda…</p></div>
 <div id="app" style="display:none">
 <button class="btn" id="back" style="display:none;margin-bottom:10px">← Qismlar</button>
-<div class="tabs"><button data-t="dict" class="on">Lugʻat</button><button data-t="card">Kartochka</button><button data-t="test">Test</button><button data-t="spell">Spelling</button></div>
+<div class="tabs"><button data-t="dict" class="on">Lugʻat</button><button data-t="card">Kartochka</button><button data-t="test">Test</button><button data-t="spell">Spelling</button><button data-t="story">Story</button></div>
 <div class="bar"><select id="unit" style="display:none"></select><select id="st"><option value="">Hammasi</option><option value="k">Yodlanganlar</option><option value="n">Yodlanmaganlar</option></select><input id="q" placeholder="Qidirish (English yoki oʻzbekcha)"></div>
 <p class="stat" id="stat"></p>
 <div id="view"></div>
@@ -118,11 +122,13 @@ function rHome(){let h='<div class="grid">';for(let n=1;n<=6;n++){const p=W.filt
  if(!p.length){h+=`<div class="tile" style="--tc:${c};opacity:.55"><img src="${COV[n-1]}" alt=""><div class="tb"><b>${n}-qism</b><small>Hali soʻz qoʻshilmagan</small></div></div>`;continue}
  h+=`<button class="tile" style="--tc:${c}" data-p="${n}"><img src="${COV[n-1]}" alt="${n}-qism"><div class="tb"><b>${n}-qism</b><small>${p.length} ta soʻz</small><div class="prog"><i style="width:${k/p.length*100}%"></i></div><small>${k} tasi yodlangan</small></div></button>`}$("#view").innerHTML=h+"</div>"}
 function render(){const home=P===null;if(home){$("#app").style.removeProperty("--ac");$("#app").style.removeProperty("--qc")}else{$("#app").style.setProperty("--ac",lt(COL[P-1]));$("#app").style.setProperty("--qc",COL[P-1])}$("#back").style.display=home?"none":"";$(".tabs").style.display=home?"none":"flex";$("#stat").style.display=home?"none":"";
- if(home){$(".bar").style.display="none";rHome();return}
+ if(home){$("#app .bar").style.display="none";rHome();return}
  stat();
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
- $(".bar").style.display=(tab==="test"&&T)||(tab==="spell"&&S)?"none":"flex";$("#st").style.display=tab==="dict"?"":"none";
- ({dict:rDict,card:rCard,test:rTest,spell:rSpell})[tab]()}
+ $("#app .bar").style.display=(tab==="test"&&T)||(tab==="spell"&&S)?"none":"flex";$("#st").style.display=tab==="dict"?"":"none";
+ $("#q").style.display=tab==="story"?"none":"";
+ if(tab==="story"){$("#stat").style.display="none";if($("#unit").style.display==="none")$("#app .bar").style.display="none"}
+ ({dict:rDict,card:rCard,test:rTest,spell:rSpell,story:rStory})[tab]()}
 const hd=x=>x.u!==LU&&/^Unit/.test(x.u)?(LU=x.u,`<h3 class="uh">${esc(x.u)}</h3>`):"";
 function rDict(){LU="";const st=$("#st").value,p=pool().filter(x=>!st||(st==="k")===!!known[key(x)]);
  $("#view").innerHTML=p.length?p.map(x=>hd(x)+`<div class="item ${known[key(x)]?"k":""}"><div class="row"><div><span class="w">${esc(x.w)}</span><span class="pos">${esc(x.p)}</span> <span class="ipa">${esc(x.i)}</span></div><div><button class="ic" data-s="${esc(x.w)}">🔊</button><button class="ic" data-k="${esc(key(x))}">${known[key(x)]?"✅":"⬜"}</button></div></div><div class="uz">${esc(x.uz)}</div><div class="def">${esc(x.d)}</div><div class="ex">${esc(x.e)}</div></div>`).join(""):`<p class="hint">${W.length?"Hech narsa topilmadi.":"Lugʻat hozircha boʻsh."}</p>`}
@@ -210,18 +216,19 @@ function stopWords(){if(unsubW){unsubW();unsubW=null}}
 async function checkAdmin(u){
  try{const d=await DB.collection("admins").doc(u.uid).get();if(USER!==u)return;ADMIN=d.exists}catch(e){ADMIN=false}
  $("#admbtn").style.display=ADMIN?"":"none"}
-function resetAdmin(){ADMIN=false;AU=null;AE=null;AV="stat";$("#admbtn").style.display="none";$("#adm").style.display="none";$("#adm").innerHTML="";stopWords();CW=normCW();applyWords()}
+function resetAdmin(){ADMIN=false;AU=null;AE=null;AV="stat";$("#admbtn").style.display="none";$("#adm").style.display="none";$("#adm").innerHTML="";stopWords();stopStories();CW=normCW();applyWords()}
 function closeAdm(){$("#adm").style.display="none";$("#app").style.display="";$("#admbtn").style.display=ADMIN?"":"none";if(!T&&!S){deck=[];if(P!==null)fillUnits()}render()}
 function openAdm(){if(!ADMIN)return;$("#app").style.display="none";$("#admbtn").style.display="none";$("#adm").style.display="";rAdm()}
 const learned=d=>{try{return Object.keys(JSON.parse(d.k||"{}")).length}catch(e){return 0}};
 async function loadUsers(){const r=await DB.collection("users").get();
  AU=r.docs.map(x=>{const d=x.data();return{name:d.pn||d.name||"Nomsiz",email:d.email||"",n:learned(d),t:d.t&&d.t.toDate?d.t.toDate():null}}).sort((a,b)=>(b.t||0)-(a.t||0))}
 function rAdm(){
- const tabs=[["stat","Statistika"],["users","Foydalanuvchilar"],["words","Soʻzlar"]];
+ const tabs=[["stat","Statistika"],["users","Foydalanuvchilar"],["words","Soʻzlar"],["stories","Hikoyalar"]];
  $("#adm").innerHTML=`<button class="btn" id="aclose" style="margin-bottom:10px">← Saytga qaytish</button><div class="bar">${tabs.map(([v,n])=>`<button class="btn ${AV===v?"pri":""}" data-v="${v}">${n}</button>`).join("")}</div><div id="abody"></div>`;
  $("#aclose").onclick=closeAdm;
- document.querySelectorAll("#adm [data-v]").forEach(b=>b.onclick=()=>{AV=b.dataset.v;AE=null;if(AV!=="words")AU=null;rAdm()});
+ document.querySelectorAll("#adm [data-v]").forEach(b=>b.onclick=()=>{AV=b.dataset.v;AE=null;if(AV!=="words"&&AV!=="stories")AU=null;rAdm()});
  if(AV==="words")return rWords();
+ if(AV==="stories")return rStories();
  const body=$("#abody");
  if(!AU){body.innerHTML='<p class="hint center">Yuklanmoqda…</p>';const v=AV;
   loadUsers().then(()=>{if(AV===v&&ADMIN)rAdm()}).catch(e=>{body.innerHTML='<p class="err">Oʻqib boʻlmadi: '+esc(e.code||e.message)+'. Firestore Rules ni tekshiring.</p>'});return}
@@ -265,6 +272,58 @@ async function delWord(k){const x=W.find(y=>key(y)===k);if(!x||!confirm(`"${x.w}
  try{await changeWords(c=>{if(x.id)c.add=c.add.filter(a=>a.id!==x.id);else{c.del[k]=1;delete c.edit[k]}});if(AE===k){AE=null;rWords()}}
  catch(e){alert("Oʻchirilmadi: "+(e.code||e.message))}}
 $("#admbtn").onclick=openAdm;
+// ====== HIKOYALAR (Story) ======
+// content/stories1 ... content/stories6: {id:{u,title,text,at}}
+let ST={},STERR="",unsubS=[],HQ=1,HU="",HE=null,HT="",HX="";
+function watchStories(){stopStories();
+ for(let q=1;q<=6;q++)unsubS.push(DB.collection("content").doc("stories"+q).onSnapshot(d=>{ST[q]=(d.exists&&d.data())||{};STERR="";storiesChanged()},
+  e=>{console.warn("Hikoyalar:",e);STERR=e.code||e.message;storiesChanged()}))}
+function stopStories(){unsubS.forEach(f=>f());unsubS=[];ST={};STERR="";HE=null;HT="";HX=""}
+function storiesChanged(){if(P!==null&&tab==="story")rStory();if(ADMIN&&$("#adm").style.display!=="none"&&AV==="stories")storyList()}
+const unitNum=u=>{const m=String(u).match(/\d+/);return m?+m[0]:1e9};
+const storiesOf=q=>Object.entries(ST[q]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>unitNum(a.u)-unitNum(b.u)||String(a.u).localeCompare(String(b.u))||a.at-b.at);
+const unitsOf=q=>[...new Set(W.filter(x=>x.q==q).map(x=>x.u))].sort((a,b)=>unitNum(a)-unitNum(b));
+function rStory(){
+ const u=$("#unit").value,a=storiesOf(P).filter(s=>!u||s.u===u);let last="";
+ if(STERR){$("#view").innerHTML='<p class="err center">Hikoyalarni oʻqib boʻlmadi: '+esc(STERR)+'</p>';return}
+ $("#view").innerHTML=a.length?a.map(s=>{const h=s.u!==last?`<h3 class="uh">${esc(last=s.u)}</h3>`:"";
+  return h+`<details class="item" ${a.length===1?"open":""}><summary>${esc(s.title)}</summary><div class="story">${esc(s.text)}</div></details>`}).join(""):'<p class="hint center">Hozircha hikoya qoʻshilmagan.</p>'}
+function rStories(){
+ const units=unitsOf(HQ);if(HU&&!units.includes(HU))HU="";if(!HU)HU=units[0]||HQ+"-qism";
+ $("#abody").innerHTML=`<div class="item"><b>${HE?"Hikoyani tahrirlash":"Yangi hikoya qoʻshish"}</b>
+ <div class="bar" style="margin-top:8px"><select id="hq" ${HE?"disabled":""}>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n==HQ?"selected":""}>${n}-qism</option>`).join("")}</select>
+ <select id="hu">${(units.length?units:[HU]).map(u=>`<option ${u===HU?"selected":""}>${esc(u)}</option>`).join("")}</select></div>
+ <div class="bar"><input id="ht" placeholder="Hikoya nomi" value="${esc(HT)}"></div>
+ <textarea id="hx" placeholder="Hikoya matni">${esc(HX)}</textarea>
+ <div class="bar" style="margin:0"><button class="btn pri" id="hsave">${HE?"Saqlash":"Qoʻshish"}</button>${HE?'<button class="btn" id="hcancel">Bekor qilish</button>':""}</div><p class="err" id="herr"></p><p class="hint" id="hok"></p></div>
+ <div id="hlist"></div>`;
+ $("#hq").onchange=e=>{HQ=+e.target.value;HU="";rStories()};
+ $("#hu").onchange=e=>{HU=e.target.value;storyList()};
+ $("#ht").oninput=e=>{HT=e.target.value};
+ $("#hx").oninput=e=>{HX=e.target.value};
+ if(HE)$("#hcancel").onclick=()=>{HE=null;HT="";HX="";rStories()};
+ $("#hsave").onclick=saveStory;
+ storyList()}
+function storyList(){const el=$("#hlist");if(!el)return;
+ if(STERR){el.innerHTML='<p class="err">Oʻqib boʻlmadi: '+esc(STERR)+'. Firestore Rules ni tekshiring.</p>';return}
+ const all=storiesOf(HQ);
+ el.innerHTML=`<p class="stat">${HQ}-qismda ${all.length} ta hikoya · ${esc(HU)} da ${all.filter(s=>s.u===HU).length} ta</p>`+
+  all.map(s=>`<div class="item row"><div><span class="w">${esc(s.title)}</span><div class="def">${esc(s.u)}</div></div><div style="white-space:nowrap"><button class="ic" data-he="${esc(s.id)}" title="Tahrirlash">✏️</button><button class="ic" data-hr="${esc(s.id)}" title="Oʻchirish">🗑️</button></div></div>`).join("");
+ el.querySelectorAll("[data-he]").forEach(b=>b.onclick=()=>{const s=ST[HQ][b.dataset.he];HE=b.dataset.he;HU=s.u;HT=s.title;HX=s.text;rStories();scrollTo(0,0)});
+ el.querySelectorAll("[data-hr]").forEach(b=>b.onclick=()=>delStory(b.dataset.hr))}
+async function saveStory(){
+ const title=$("#ht").value.trim(),text=$("#hx").value.trim(),u=$("#hu").value,q=HQ,btn=$("#hsave");
+ $("#herr").textContent="";$("#hok").textContent="";
+ if(!title||!text){$("#herr").textContent="Hikoya nomi va matnini yozing.";return}
+ const id=HE||Date.now().toString(36)+Math.random().toString(36).slice(2,6),old=ST[q]&&ST[q][id];
+ btn.disabled=true;
+ try{await DB.collection("content").doc("stories"+q).set({[id]:{u,title,text,at:old?old.at:Date.now()}},{merge:true});
+  HE=null;HT="";HX="";if(AV==="stories"){rStories();$("#hok").textContent="✅ Saqlandi"}}
+ catch(e){btn.disabled=false;$("#herr").textContent="Saqlanmadi: "+(e.code||e.message)}}
+async function delStory(id){const q=HQ,s=ST[q]&&ST[q][id];if(!s||!confirm(`"${s.title}" hikoyasi oʻchirilsinmi?`))return;
+ try{await DB.collection("content").doc("stories"+q).set({[id]:firebase.firestore.FieldValue.delete()},{merge:true});
+  if(HE===id){HE=null;HT="";HX="";rStories()}}
+ catch(e){alert("Oʻchirilmadi: "+(e.code||e.message))}}
 // ====== FIREBASE: Google bilan kirish + Firestore ======
 // !!! Firebase Console -> Project settings -> Your apps -> Web -> firebaseConfig ni shu yerga qoʻying !!!
 const firebaseConfig={
@@ -316,7 +375,7 @@ async function onUser(u){
  known=Object.assign({},local);
  const base=Object.assign({},known);
  try{localStorage.setItem(KEY,JSON.stringify(known))}catch(e){}
-  resetAdmin();render();watchWords();checkAdmin(u);
+  resetAdmin();render();watchWords();watchStories();checkAdmin(u);
  syncCloud(u,base,seq,0)}
 async function syncCloud(u,base,seq,n){
  try{
