@@ -146,7 +146,7 @@ img.logo{object-fit:cover;border-radius:12px;width:46px;height:46px;padding:0}
 @media(max-width:620px){img.logo{width:40px;height:40px}}@media(max-width:380px){img.logo{display:block}}
 .banner{display:block;width:100%;border-radius:22px;margin-bottom:24px}
 .foot span{display:inline-block;color:var(--tx);font-weight:700;font-size:15px;padding:8px 18px;border:2px solid var(--hl);border-radius:999px;background:var(--card)}
-.wimg{display:block;max-width:100%;max-height:200px;border-radius:12px;margin:8px auto}
+.btn.sm.pri{color:#fff}.wimg{display:block;max-width:100%;max-height:200px;border-radius:12px;margin:8px auto}
 .lv{display:inline-block;font-size:12px;border-radius:8px;padding:1px 9px;margin-top:6px;background:var(--soft)}.lv.hard{background:var(--bad);color:#fff}.lv.easy{background:var(--ok);color:#fff}
 .story.rich{white-space:normal}.brow{padding:5px 0}.brow.me{color:var(--act)}
 .ahead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ahead h2{margin:0;font-size:19px}.ahead svg{width:22px;height:22px}
@@ -239,9 +239,9 @@ function rHome(){
     h+=`<${p.length?`button data-p="${q}"`:`div style="opacity:.5"`} class="tile" style="--tc:${c}${p.length?"":";opacity:.5"}"><span class="cov"><img src="${covOf(q)}" alt=""></span><b>${esc(bn(q))}</b><div class="prog"><i style="width:${pc}%"></i></div><small>${p.length?`${k} / ${p.length} soʻz · ${pc}%`:"Hali soʻz qoʻshilmagan"}</small></${p.length?"button":"div"}>`}
   h+=`</div><h2>Darajangiz: ${LEVELS[li][1]}</h2><div class="prog"><i style="width:${nx?(n-LEVELS[li][0])/(nx[0]-LEVELS[li][0])*100:100}%"></i></div><p class="stat">${n} ta soʻz yodlangan.${nx?` «${nx[1]}» darajasigacha ${nx[0]-n} ta qoldi.`:""}</p><div class="badges">`;
   const g=game(),have={learned:n,streak:str,xp:myXp(),quiz:US.qz.length};
-  h+=g.badges.map(b=>{const on=have[b.type]>=b.n;return`<div class="badge ${on?"on":""}"><b>${on?esc(b.icon):"🔒"} ${esc(b.name)}</b><small>${num(b.n)} ${TYPES[b.type]||""}</small></div>`}).join("")+`</div><p class="stat" style="margin-top:12px">Sizda <b>${myXp()} XP</b></p><div id="board"></div>`;
+  h+=g.badges.map(b=>{const on=have[b.type]>=b.n;return`<div class="badge ${on?"on":""}"><b>${on?esc(b.icon):"🔒"} ${esc(b.name)}</b><small>${num(b.n)} ${TYPES[b.type]||""}</small></div>`}).join("")+`</div><p class="stat" style="margin-top:12px">Sizda <b>${myXp()} XP</b></p><div id="board"></div><div id="certs"></div>`;
   const news=(ANN&&ANN.news)||[];if(news.length)h+=`<h2>Yangiliklar</h2>`+news.slice(0,3).map(v=>`<div class="item"><b>${esc(v.title)}</b><div class="def" style="white-space:pre-wrap">${esc(v.text)}</div></div>`).join("");
-  $("#view").innerHTML=h;drawBoard();if(!BRD&&g.board&&USER){BRD=[];loadBoard()}}
+  $("#view").innerHTML=h;drawBoard();drawCerts();if(!BRD&&g.board&&USER){BRD=[];loadBoard()}}
 function openSettings(){closeProf();const m=document.createElement("div");m.id="pm";m.className="modal";
   const draw=()=>{const cur=document.documentElement.dataset.theme;m.innerHTML=`<div class="mc"><h3 style="margin:0">Mavzu</h3><div class="themes" style="margin-top:10px">${THEMES.map(([v,n,c])=>`<button class="btn ${cur===v?"on":""}" data-th="${v}"><i style="background:${c}"></i>${n}</button>`).join("")}</div>
    <label class="l">Kunlik maqsad</label><select id="goal" style="width:100%">${[10,20,30,50,100].map(n=>`<option ${n==goalNow()?"selected":""} value="${n}">${n} ta mashq</option>`).join("")}</select>
@@ -335,7 +335,7 @@ function clean(html){const d=new DOMParser().parseFromString(String(html||""),"t
   (function walk(src,dst){src.childNodes.forEach(n=>{if(n.nodeType===3)dst.appendChild(document.createTextNode(n.nodeValue));else if(n.nodeType===1&&!/^(SCRIPT|STYLE|IFRAME|OBJECT|TEMPLATE|SVG|MATH)$/i.test(n.tagName)){if(ok.test(n.tagName)){const e=document.createElement(n.tagName);dst.appendChild(e);walk(n,e)}else walk(n,dst)}})})(d.body,out);
   return out.innerHTML}
 // ====== O‘YIN QOIDALARI: XP, badge, streak ======
-const DEFGAME={xpL:10,xpP:1,xpQ:5,goalXp:0,min:1,board:true,badges:[
+const DEFGAME={xpL:10,xpP:1,xpQ:5,goalXp:0,min:1,board:true,certPct:80,badges:[
   {id:"b1",icon:"🏆",name:"Birinchi qadam",type:"learned",n:1,kind:"ach"},{id:"b2",icon:"🏆",name:"Yuzlik",type:"learned",n:100,kind:"ach"},{id:"b3",icon:"🏆",name:"Ming marra",type:"learned",n:1000,kind:"ach"},
   {id:"b4",icon:"🔥",name:"3 kunlik olov",type:"streak",n:3,kind:"badge"},{id:"b5",icon:"🔥",name:"Bir hafta",type:"streak",n:7,kind:"badge"},{id:"b6",icon:"💎",name:"Temir intizom",type:"streak",n:30,kind:"badge"}],rewards:[]};
 const game=()=>({...DEFGAME,...GM});
@@ -343,7 +343,7 @@ const TYPES={learned:"ta soʻz yodlang",streak:"kun ketma-ket",xp:"XP toʻplang"
 const xpOf=(days,learned,us)=>{const g=game();return learned*num(g.xpL)+Object.values(days||{}).reduce((a,b)=>a+b,0)*num(g.xpP)+(us.qz||[]).reduce((a,x)=>a+num(x[3]),0)*num(g.xpQ)+num(us.bonus)};
 const myXp=()=>xpOf(G.days,learnedCount(),US);
 // ====== SHAXSIY STATISTIKA (qiyin soʻzlar, unitlar, testlar) ======
-function mergeUS(a,b){const r={ws:{...(a.ws||{})},un:{...(a.un||{})},qz:[],bonus:Math.max(num(a.bonus),num(b.bonus)),got:{...(a.got||{}),...(b.got||{})}};
+function mergeUS(a,b){const r={ws:{...(a.ws||{})},un:{...(a.un||{})},qz:[],bonus:Math.max(num(a.bonus),num(b.bonus)),got:{...(a.got||{}),...(b.got||{})},cert:{...(b.cert||{}),...(a.cert||{})}};
   for(const k in b.ws||{}){const x=r.ws[k]||[0,0],y=b.ws[k];r.ws[k]=[Math.max(x[0],y[0]),Math.max(x[1],y[1])]}
   for(const k in b.un||{})r.un[k]=Math.max(r.un[k]||0,b.un[k]);
   const s=new Map([...(a.qz||[]),...(b.qz||[])].map(x=>[x[1]+x[2],x]));r.qz=[...s.values()].slice(-100);return r}
@@ -395,6 +395,44 @@ function seo(){const set=(a,n,v)=>{let m=document.querySelector(`meta[${a}="${n}
   if(/^G-[A-Z0-9]{4,20}$/.test(SITE.ga||"")&&!window.gtag){const s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+SITE.ga;document.head.appendChild(s);
     window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",SITE.ga)}
   const f=okImg(SITE.fav)?SITE.fav:null;if(f)document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l=>l.href=f)}
+// ====== SERTIFIKATLAR ======
+const certName=()=>String(PROF.name||(USER&&USER.displayName)||"Foydalanuvchi").slice(0,40);
+function drawCerts(){const el=$("#certs");if(!el)return;const lw=liveW(),pct=num(game().certPct);
+  el.innerHTML=`<h2>Sertifikatlar</h2><p class="hint">Kitobdagi hamma soʻzni yodlang${pct?` va yakuniy imtihondan ${pct}% toʻplang`:""}.</p>`+books().map(q=>{const p=lw.filter(x=>x.q==q),k=p.filter(x=>known[key(x)]).length,c=(US.cert||{})[q];if(!p.length&&!c)return"";
+    const btn=c?`<button class="btn sm pri" data-cv="${q}">🎓 Koʻrish</button>`:k===p.length?`<button class="btn sm pri" data-ce="${q}">${pct?"Imtihon":"Olish"}</button>`:`<span class="def">🔒 ${k}/${p.length}</span>`;
+    return`<div class="item row"><b>${esc(bn(q))}</b>${btn}</div>`}).join("");
+  el.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>showCert(+b.dataset.cv));
+  el.querySelectorAll("[data-ce]").forEach(b=>b.onclick=()=>num(game().certPct)?startExam(+b.dataset.ce):giveCert(+b.dataset.ce,null))}
+function giveCert(q,p){US.cert=US.cert||{};US.cert[q]={d:dkey(),p,n:certName(),b:bn(q),w:liveW().filter(x=>x.q==q).length};saveUS();confetti();drawCerts();showCert(q)}
+function startExam(q){closeProf();const all=liveW().filter(x=>x.q==q),qs=shuffle(all).slice(0,30).map((x,i)=>{const rev=i%2===1,ans=rev?x.w:x.uz;
+    return{x,ask:rev?x.uz:x.w,ans,o:shuffle([...new Set(shuffle(all).map(y=>rev?y.w:y.uz).filter(v=>v!==ans))].slice(0,3).concat(ans))}});
+  let i=0,ok=0,pick=null;const m=document.createElement("div");m.id="pm";m.className="modal";m.style.display="flex";document.body.appendChild(m);
+  const draw=()=>{const need=num(game().certPct);
+    if(i>=qs.length){const p=Math.round(ok/qs.length*100),pass=p>=need;
+      m.innerHTML=`<div class="mc center"><h3>${pass?"Imtihondan oʻtdingiz":"Bu safar yetmadi"}</h3><div class="big">${p}%</div><p>${pass?"Sertifikatingiz tayyor.":`Kerakli natija ${need}%. Soʻzlarni takrorlab, qayta urinib koʻring.`}</p><button class="btn pri" id="exend">${pass?"Sertifikatni olish":"Yopish"}</button></div>`;
+      $("#exend").onclick=()=>{closeProf();if(pass)giveCert(q,p)};return}
+    const c=qs[i];m.innerHTML=`<div class="mc"><div class="trow"><span class="hint">${esc(bn(q))} imtihoni · ${i+1}/${qs.length}</span><button class="btn sm" id="exx">Chiqish</button></div><div class="q">${esc(c.ask)}</div><div class="opts">${c.o.map((o,n)=>`<button class="btn opt" data-ex="${n}"><span class="lt">${"ABCD"[n]}</span><span>${esc(o)}</span></button>`).join("")}</div></div>`;
+    $("#exx").onclick=()=>{if(confirm("Imtihon bekor qilinsinmi?"))closeProf()};
+    m.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{if(pick!==null)return;pick=+b.dataset.ex;const good=c.o[pick]===c.ans;if(good)ok++;rec(c.x,good);beep(good);
+      b.classList.add(good?"c":"x");if(!good)m.querySelector(`[data-ex="${c.o.indexOf(c.ans)}"]`).classList.add("c");setTimeout(()=>{if(!m.isConnected)return;i++;pick=null;draw()},700)})};
+  draw()}
+async function certImage(q){const c=US.cert[q],W0=1600,H=1130,cv=document.createElement("canvas");cv.width=W0;cv.height=H;const x=cv.getContext("2d");
+  try{await Promise.all([document.fonts.load("700 60px Unbounded",c.n),document.fonts.load("500 30px Unbounded",c.n),document.fonts.load("500 30px Onest",c.n)])}catch(e){}
+  x.fillStyle="#0b0d1c";x.fillRect(0,0,W0,H);x.fillStyle="#fffdf6";x.fillRect(36,36,W0-72,H-72);
+  x.strokeStyle="#c79a2b";x.lineWidth=8;x.strokeRect(62,62,W0-124,H-124);x.lineWidth=2;x.strokeRect(80,80,W0-160,H-160);
+  const logo=new Image();logo.src=$("#logo").src;try{await logo.decode();x.drawImage(logo,W0/2-70,112,140,140)}catch(e){}
+  const t=(s,y,font,col)=>{x.fillStyle=col;x.textAlign="center";let size=+font.match(/(\d+)px/)[1];x.font=font;while(x.measureText(s).width>W0-260&&size>20){size-=2;x.font=font.replace(/\d+px/,size+"px")}x.fillText(s,W0/2,y)};
+  t(sv("title"),300,"500 30px Unbounded, sans-serif","#8a6a14");t("SERTIFIKAT",410,"700 92px Unbounded, sans-serif","#10122b");
+  t("Ushbu sertifikat",490,"400 32px Onest, sans-serif","#555a75");t(c.n,600,"700 76px Unbounded, sans-serif","#2430c9");
+  x.fillStyle="#c79a2b";x.fillRect(W0/2-360,635,720,3);
+  t(`“${c.b}” kitobidagi ${c.w} ta soʻzni yodlab,`,710,"500 36px Onest, sans-serif","#10122b");
+  t(c.p===null?"kursni yakunlaganini tasdiqlaydi.":`yakuniy imtihondan ${c.p}% natija bilan oʻtganini tasdiqlaydi.`,765,"500 36px Onest, sans-serif","#10122b");
+  t("🎓",880,"400 76px sans-serif","#10122b");
+  x.fillStyle="#10122b";x.font="500 28px Onest, sans-serif";x.textAlign="left";x.fillText("Sana: "+c.d.split("-").reverse().join("."),150,990);x.textAlign="right";x.fillText("Created by MrMaxmasoatov",W0-150,990);
+  return cv.toDataURL("image/png")}
+async function showCert(q){closeProf();const url=await certImage(q),m=document.createElement("div");m.id="pm";m.className="modal";m.style.display="flex";
+  m.innerHTML=`<div class="mc wide center"><img id="certimg" src="${url}" alt="Sertifikat" style="width:100%;border-radius:10px"><p class="hint">Telefonda saqlash uchun rasmni bosib turing.</p><a class="btn pri" download="sertifikat-${q}.png" href="${url}">Yuklab olish</a> <button class="btn" id="certx">Yopish</button></div>`;
+  document.body.appendChild(m);$("#certx").onclick=closeProf}
 // ====== ADMIN PANEL ======
 const SEC=[["dash","📊","Dashboard"],["users","👤","Users"],["books","📚","Books"],["units","📖","Units"],["words","📝","Words"],["audio","🎧","Audio"],["stories","📖","Stories"],["quiz","📝","Quiz"],["news","📢","Announcements"],["board","🏆","Leaderboard"],["streak","🔥","Daily Streak"],["stats","📈","Analytics"],["set","⚙️","Settings"]];
 let ADMIN=false,AV="dash",AU=null,AQ="",AB=1,AUN="",AED=null,AUF="",AUS="t";
@@ -466,7 +504,7 @@ function viewUser(u){closeProf();const m=document.createElement("div");m.id="pm"
   <button class="btn ${u.ban?"ok":"no"}" id="vban" style="width:100%;margin:10px 0" ${self?"disabled":""}>${u.ban?"Unban qilish":"Ban qilish"}</button>${self?'<p class="hint">Oʻz rolingizni oʻzgartira olmaysiz.</p>':""}
   <h3>Progress</h3>${tile([["Yodlangan",u.n],["XP",u.xp],["Streak",streakOf(u.days)],["Oʻrtacha test",avg],["30 kunda kirish",all.v],["30 kunda vaqt",dur(all.s)]])}
   ${table(["Kitob","Yodlangan"],allBooks().map(n=>[esc(bn(n)),lw.filter(x=>x.q==n).length+" / "+W.filter(x=>x.q==n).length]))}
-  <h3>Kunlar</h3>${table(["Sana","Kirish","Vaqt","Birinchi","Oxirgi","Mashq"],rows)}
+  <p>🎓 Sertifikatlar: ${Object.keys(u.st.cert||{}).map(n=>esc(bn(+n))).join(", ")||"yoʻq"}</p><h3>Kunlar</h3>${table(["Sana","Kirish","Vaqt","Birinchi","Oxirgi","Mashq"],rows)}
   <details class="item"><summary>Yodlangan soʻzlar (${lw.length})</summary><p>${lw.map(x=>esc(x.w)).join(", ")||"Yoʻq"}</p></details><div class="center"><button class="btn pri" id="vx">Yopish</button></div></div>`;
   document.body.appendChild(m);m.onclick=e=>{if(e.target===m)closeProf()};$("#vx").onclick=closeProf;
   $("#vrole").onchange=async e=>{const a=e.target.value==="a";if(!confirm(a?`${u.name} admin qilinsinmi? U hamma narsani oʻzgartira oladi.`:`${u.name} dan admin huquqi olinsinmi?`)){e.target.value=u.admin?"a":"u";return}
@@ -477,7 +515,8 @@ async function saveSite(patch){const s=Object.assign({},SITE,patch);await cdoc("
 function aBooks(body){const ids=allBooks(),gone=Object.keys(SITE.gone||{}).filter(k=>SITE.gone[k]).map(Number);
   body.innerHTML=box("Kitob qoʻshish",`<div class="bar" style="margin:0"><input id="bnew" placeholder="Kitob nomi" maxlength="30"><button class="btn pri" id="badd" style="flex:none">Qoʻshish</button></div>`)+
   `<p class="stat">Tartibni oʻzgartirish uchun ⠿ belgisidan sudrang.</p><div id="blist">${ids.map(n=>`<div class="item drow" data-id="${n}"><span class="grip">⠿</span><img src="${covOf(n)}" alt=""><div><b>${esc(bn(n))}</b><div class="def">${W.filter(x=>x.q==n).length} soʻz${bookOn(n)?"":" · yashirin"}</div></div><button class="ic" data-be="${n}">✏️</button><button class="ic" data-bd="${n}">🗑️</button></div>`).join("")}</div>`+
-  (gone.length?box("Oʻchirilganlar",gone.map(n=>`<div class="row" style="margin:6px 0"><span>${esc(bn(n))}</span><button class="btn sm" data-br="${n}">Tiklash</button></div>`).join("")):"")+'<div id="bedit"></div>';
+  (gone.length?box("Oʻchirilganlar",gone.map(n=>`<div class="row" style="margin:6px 0"><span>${esc(bn(n))}</span><button class="btn sm" data-br="${n}">Tiklash</button></div>`).join("")):"")+'<div id="bedit"></div>'+box("Sertifikat",nin("cpct","Imtihondan oʻtish foizi (0 = imtihonsiz)",game().certPct)+'<button class="btn pri" id="csave" style="margin-top:10px">Saqlash</button>');
+  $("#csave").onclick=()=>saveGame({certPct:Math.min(100,Math.max(0,+$("#cpct").value||0))}).catch(fail);
   $("#badd").onclick=async()=>{const v=$("#bnew").value.trim();if(!v)return toast("Nom yozing");const n=Math.max(6,...(SITE.extra||[]))+1;try{await saveSite({extra:[...(SITE.extra||[]),n],names:{...SITE.names,[n]:v}});rAdm();toast("Kitob qoʻshildi. Endi Units va Words boʻlimida toʻldiring.")}catch(e){fail(e)}};
   sortable($("#blist"),o=>saveSite({order:o.map(Number)}).catch(fail));
   $$("[data-bd]").forEach(b=>b.onclick=async()=>{const n=+b.dataset.bd;if(!confirm(`"${bn(n)}" oʻchirilsinmi? Keyin tiklash mumkin.`))return;try{await saveSite({gone:{...SITE.gone,[n]:true}});rAdm()}catch(e){fail(e)}});
