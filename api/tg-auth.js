@@ -1,15 +1,16 @@
 // Telegram initData ni tekshiradi va Firebase custom token beradi.
-// Netlify environment variables: BOT_TOKEN, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
+// Vercel Environment Variables: BOT_TOKEN, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY
 const crypto = require("crypto");
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
-const reply = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(body) });
 
-exports.handler = async event => {
-  if (event.httpMethod !== "POST") return reply(405, { error: "method" });
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const reply = (code, body) => res.status(code).json(body);
+  if (req.method !== "POST") return reply(405, { error: "method" });
   const { BOT_TOKEN, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = process.env;
   if (!BOT_TOKEN || !FIREBASE_CLIENT_EMAIL || !FIREBASE_PRIVATE_KEY) return reply(500, { error: "env" });
   try {
-    const params = new URLSearchParams(JSON.parse(event.body).initData);
+    const params = new URLSearchParams((typeof req.body === "string" ? JSON.parse(req.body) : req.body).initData);
     const hash = params.get("hash") || "";
     params.delete("hash");
     const check = [...params].map(([k, v]) => `${k}=${v}`).sort().join("\n");
